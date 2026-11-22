@@ -2,6 +2,14 @@
 
 [简历固定版本](https://github.com/yeruoxiangchen/enterprise_agent/tree/resume-20261116) · [最新代码](https://github.com/yeruoxiangchen/enterprise_agent/tree/main) · [版本与评测记录](docs/versions.md) · [操作演示](docs/demos/README.md)
 
+## 从故障截图到工单
+
+员工上传 VPN 报错截图后，助手从知识库找出处理步骤并标注出处。员工继续要求建单，助手准备草稿，由员工核对提交。录屏还展示了管理员处理工单，以及员工回到原会话查询结果的过程。
+
+[![企业问答页面显示 VPN 故障的排查建议和知识库引用，点击打开操作录屏](docs/demos/02_cited_diagnosis.png)](docs/demos/01-native-service-workflow.mp4)
+
+[完整操作录屏（1 分 56 秒）](docs/demos/01-native-service-workflow.mp4) · [查看工单草稿](docs/demos/03_native_draft.png) · [查看管理员处理结果](docs/demos/04_admin_resolution.png) · [查看员工后续追问](docs/demos/05_member_followup.png)
+
 2026-11-16，工单当前状态视图已接入原生网页执行核心：历史回执保持原样，进度查询按账号权限读取最新状态、版本与备注，并核对生成期间的版本变化。最终定向检查17/17，真实模型三个请求的业务链路通过；应用已重载。实现、首次复测问题及最终结果见[状态新鲜度修复](STATE_FRESHNESS_REPAIR_20261116.md)，小型验证摘要见[本次发布记录](docs/releases/20261116_fresh_state/README.md)。
 
 2026-11-16，在线 `business_native_v1` 已接入 Go 模型网关，继续使用现有 Qwen3-8B。
