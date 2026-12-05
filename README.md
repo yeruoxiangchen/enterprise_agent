@@ -1,6 +1,6 @@
 # 知页 · 企业本地知识库与问答系统
 
-[简历固定版本](https://github.com/yeruoxiangchen/enterprise_agent/tree/resume-20261116) · [最新代码](https://github.com/yeruoxiangchen/enterprise_agent/tree/main) · [版本与评测记录](docs/versions.md) · [操作演示](docs/demos/README.md)
+[当前能力与评测](docs/releases/20261205_context_intent/README.md) · [历史简历快照](https://github.com/yeruoxiangchen/enterprise_agent/tree/resume-20261116) · [版本记录](docs/versions.md) · [操作演示](docs/demos/README.md)
 
 ## 从故障截图到工单
 
@@ -9,6 +9,15 @@
 [![企业问答页面显示 VPN 故障的排查建议和知识库引用，点击打开操作录屏](docs/demos/02_cited_diagnosis.png)](docs/demos/01-native-service-workflow.mp4)
 
 [完整操作录屏（1 分 56 秒）](docs/demos/01-native-service-workflow.mp4) · [查看工单草稿](docs/demos/03_native_draft.png) · [查看管理员处理结果](docs/demos/04_admin_resolution.png) · [查看员工后续追问](docs/demos/05_member_followup.png)
+
+## 知识问答与企业服务
+
+- **知识接入与多模态取证**。解析 PDF、DOCX 等资料并建立可检索的重叠分块。截图经 OCR、日志经文本解析，记录错误码、运行环境、故障现象和来源位置。回答可查看引用原文，工单草稿可携带已核验的材料事实。[文档解析](kb/extract.py) · [附件取证](kb/incidents.py) · [业务权限与回执](kb/harness/ports.py)
+- **意图识别与 RAG**。用 Few-shot 分类、BGE 意图原型和规则融合路由，支持复合请求与低分回退。保留原查询并扩展多路召回，经去重、RRF、BGE 和 LLM 排序组织可追溯证据。Pro Git 同题检索中，Recall@5 从 **91.67% 提至 92.86%**，MRR@10 从 **74.96% 提至 85.65%**。[方案与对照](docs/intent_rag.md)
+- **按任务选择执行路径**。明确的工单状态查询直接校验权限并读取数据库，复合任务在保留已完成回执的基础上继续规划。原有 11 道本地开发题由 5/11 提至 9/11。[路径选择](docs/adaptive_execution.md)
+- **上下文压缩**。`compact` 将旧工具结果压缩为证据引用并去重，在已有 16 道 ITSM 开发题上通过数由 13/16 到 14/16，输入 Token 减少 **16.36%**。文档回读验证权限及正文版本。[上下文策略](docs/context_optimization.md)
+
+[启用方式、复核范围与各轮指标口径](docs/releases/20261205_context_intent/README.md)
 
 2026-11-16，工单当前状态视图已接入原生网页执行核心：历史回执保持原样，进度查询按账号权限读取最新状态、版本与备注，并核对生成期间的版本变化。最终定向检查17/17，真实模型三个请求的业务链路通过；应用已重载。实现、首次复测问题及最终结果见[状态新鲜度修复](STATE_FRESHNESS_REPAIR_20261116.md)，小型验证摘要见[本次发布记录](docs/releases/20261116_fresh_state/README.md)。
 

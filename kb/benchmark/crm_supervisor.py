@@ -627,16 +627,50 @@ class ExternalBusinessQA(GuardedAgent):
                 'the user has supplied that information. Do not invent an answer without a specialist.\n'
                 + self.owner.policy)
         prompt += self.strategy_instructions()
+        middleware=[wrap_model_call(self.meter),self.tool_middleware()]
+        intent_route=None
+        if self.cfg.intent_rag and not self.single:
+            from kb.intent_rag import IntentPlanner,StrategyClient
+            client=StrategyClient(self.cfg,self.emit)
+            def reserve_intent(messages):
+                self.reserve(messages)
+                self.owner.model_calls+=1
+            def record_intent(usage,elapsed):
+                self.owner.llm_seconds+=elapsed
+                if 'prompt_tokens'in usage and 'completion_tokens'in usage:
+                    self.owner.prompt_tokens+=usage['prompt_tokens']
+                    self.owner.completion_tokens+=usage['completion_tokens']
+                else:
+                    self.owner.usage_missing_calls+=1
+            client.before_call=reserve_intent
+            client.after_call=record_intent
+            intent_route=IntentPlanner(self.cfg,client,profile='itsm').plan(
+                self.run['question'],self.history,expand=False)
+            allowed={'delegate_'+CAPABILITIES[domain] for domain in intent_route['intents']}
+            routed=False
+            @wrap_model_call
+            def route_first_call(request,handler):
+                nonlocal routed
+                if not routed:
+                    routed=True
+                    if not intent_route['needs_clarification'] and max(intent_route['scores'].values())>=.45:
+                        selected=[tool for tool in request.tools if tool.name in allowed]
+                        if selected:
+                            request=request.override(tools=selected)
+                return handler(request)
+            middleware.insert(0,route_first_call)
+            prompt+='\nUse the supplied intent routing for initial specialist delegation. After the first result, continue other requested parts using all available specialists. Preserve user order and actual tool evidence.'
         with SqliteSaver.from_conn_string(str(self.cfg.root / 'supervisor-checkpoints.sqlite3')) as saver:
             agent = create_agent(self.model, name='single' if self.single else 'supervisor',
                 tools=tools, system_prompt=prompt, checkpointer=saver,
-                middleware=[wrap_model_call(self.meter), self.tool_middleware()])
+                middleware=middleware)
             config = {'configurable': {'thread_id': f'turn-{self.owner.turn}'},
                       'recursion_limit': 40, 'max_concurrency': 1}
             saved = agent.get_state(config)
             initial = {'messages': self.history + [{'role': 'user', 'content': json.dumps({
                 'current_user_request': self.run['question'], 'pending_user_request': self.continued_request,
                 **self.verified_context(), **self.strategy_context(),
+                **({'intent_routing':intent_route} if intent_route else {}),
             }, ensure_ascii=False)}]}
             output = saved.values if saved.values and not saved.next else agent.invoke(
                 None if saved.values else initial, config, durability=CHECKPOINT_DURABILITY)

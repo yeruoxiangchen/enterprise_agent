@@ -16,7 +16,8 @@ from test_native_harness import answer
 def draft(system, monkeypatch, username='member', title='VPN连接故障'):
     cfg, db, client, base, *_ = system
     model = ScriptModel(replies=[
-        call('task', {'subagent_type': 'service', 'description': '准备草稿。'}, 'delegate'),
+        call('task', {'subagent_type': 'service', 'description': '准备草稿。',
+                      'allowed_write_tools': ['prepare_ticket_draft']}, 'delegate'),
         call('prepare_ticket_draft', {'title': title, 'description': 'Windows VPN无法连接。'}, 'draft'),
         answer('草稿已经保存。'), answer('请在工单页面确认提交。')])
     configure(cfg, monkeypatch, model)

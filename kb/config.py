@@ -11,6 +11,7 @@ class Settings:
     llm_model: str = field(default_factory=lambda: os.getenv("KB_LLM_MODEL", ""))
     llm_key: str = field(default_factory=lambda: os.getenv("KB_LLM_API_KEY", ""))
     tokenize_url: str = field(default_factory=lambda: os.getenv("KB_TOKENIZE_URL", ""))
+    tokenize_model: str = field(default_factory=lambda: os.getenv("KB_TOKENIZE_MODEL", ""))
     tokenize_key: str | None = field(default_factory=lambda: os.getenv("KB_TOKENIZE_API_KEY"))
     context_tokens: int = field(default_factory=lambda: int(os.getenv("KB_CONTEXT_TOKENS", "8192")))
     output_tokens: int = field(default_factory=lambda: int(os.getenv("KB_OUTPUT_TOKENS", "1400")))
@@ -38,6 +39,11 @@ class Settings:
     guarded_followup: bool = True
     timeout: float = field(default_factory=lambda: float(os.getenv('KB_LLM_TIMEOUT_SECONDS','45')))
     strict_embedding: bool = False
+    intent_rag: bool = field(default_factory=lambda: os.getenv('KB_INTENT_RAG', '0') == '1')
+    adaptive_execution: bool = field(default_factory=lambda: os.getenv('KB_ADAPTIVE_EXECUTION', '0') == '1')
+    harness_context_mode: str = field(default_factory=lambda: os.getenv('KB_HARNESS_CONTEXT_MODE', 'full'))
+    intent_embedding_url: str = field(default_factory=lambda: os.getenv('KB_INTENT_EMBED_BASE_URL', 'http://127.0.0.1:18881/v1'))
+    intent_embedding_model: str = 'bge-small-zh-v1.5'
     max_upload_bytes: int = 20 * 1024 * 1024
     secure_cookie: bool = field(default_factory=lambda: os.getenv("KB_SECURE_COOKIE", "0") == "1")
 

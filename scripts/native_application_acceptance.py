@@ -23,12 +23,14 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--model-url',required=True)
     p.add_argument('--model',default='crm-qwen3-8b')
+    p.add_argument('--context-mode', choices=('full', 'compact', 'role_scoped'), default='full')
     args=p.parse_args();root=args.output.resolve()
     if not root.is_relative_to('/data/zjr/enterprise_kb_agent'):
         p.error('Runtime data belongs under /data/zjr/enterprise_kb_agent')
     root.mkdir(parents=True,exist_ok=False)
     started=time.time();protocol={'started':started,'policy':'business_native_v1',
         'model':args.model,'context_tokens':16384,'output_tokens':1400,
+        'context_mode': args.context_mode,
         'scope':'isolated full Web flow with live local model; authored business development cases'}
     (root/'protocol.json').write_text(json.dumps(protocol,indent=2))
     cfg=Settings(root=root/'application',mode='agent',agent_policy='business_native_v1',
@@ -62,6 +64,7 @@ def main():
         KB_LLM_BASE_URL=args.model_url,KB_LLM_MODEL=args.model,KB_LLM_API_KEY='local',
         KB_TOKENIZE_URL=args.model_url.removesuffix('/v1')+'/tokenize',KB_CONTEXT_TOKENS='16384',
         KB_OUTPUT_TOKENS='1400',KB_LLM_TIMEOUT_SECONDS='90',KB_HARNESS_GOAL_REVIEW='0',
+        KB_HARNESS_CONTEXT_MODE=args.context_mode,
         KB_EMBED_BASE_URL='',KB_EMBED_MODEL='',KB_RERANKER_PATH='',
         KB_INCIDENT_OCR_BACKEND='tesseract',KB_INCIDENT_OCR_LANGUAGES='eng')
     app=None;report={'status':'failed','started':started,'url':url}
@@ -83,15 +86,8 @@ def main():
         with (root/'browser.log').open('a')as log:
             subprocess.run(command,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=1800,check=True)
         browser_report=json.loads((root/'browser/report.json').read_text())
-        rows=db.all('SELECT id,status,state FROM runs ORDER BY created_at')
-        usages=[json.loads(r['state'])['business']['usage']for r in rows]
         report={'status':'passed','started':started,'finished':time.time(),'policy':'business_native_v1',
-            'requests_passed':sum(r['status']=='answered'for r in rows),'requests_total':len(rows),
-            'browser_checks':browser_report['checks'],'prompt_tokens':sum(u['prompt_tokens']for u in usages),
-            'completion_tokens':sum(u['completion_tokens']for u in usages),
-            'missing_usage_calls':sum(u['missing_usage_calls']for u in usages),
-            'run_ids':[r['id']for r in rows],'database_ticket_events':db.all('SELECT payload FROM ticket_events'),
-            'scope':protocol['scope']}
+            'browser_checks':browser_report['checks'],'scope':protocol['scope']}
     except BaseException as exc:
         report.update(error=type(exc).__name__+': '+str(exc),finished=time.time())
         raise
@@ -100,6 +96,15 @@ def main():
             app.terminate()
             try:app.wait(20)
             except subprocess.TimeoutExpired:app.kill();app.wait()
+        rows = db.all('SELECT id,status,state FROM runs ORDER BY created_at')
+        budgets = [json.loads(row['state']).get('business', {}) for row in rows]
+        usages = [budget.get('usage', {}) for budget in budgets]
+        report.update(requests_passed=sum(row['status'] == 'answered' for row in rows), requests_total=len(rows),
+            model_calls=sum(budget.get('calls', 0) for budget in budgets),
+            prompt_tokens=sum(usage.get('prompt_tokens', 0) for usage in usages),
+            completion_tokens=sum(usage.get('completion_tokens', 0) for usage in usages),
+            missing_usage_calls=sum(usage.get('missing_usage_calls', 1) for usage in usages),
+            run_ids=[row['id'] for row in rows], database_ticket_events=db.all('SELECT payload FROM ticket_events'))
         report['application_released']=app is None or app.poll()is not None
         (root/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
         print(json.dumps(report,ensure_ascii=False),flush=True)

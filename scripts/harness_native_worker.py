@@ -57,6 +57,12 @@ async def run(args):
         {'shared_context': True} if args.arm == 'native_context' else {'completion_review':True}if args.arm=='native_rubric'else{})
     if args.confirmation_guard:
         extra['require_dependency_confirmation']=True
+    context_mode = getattr(args, 'context_mode', None)
+    if context_mode is not None:
+        if args.arm != 'native_forked':
+            raise ValueError('The context ablation uses the native forked Agent in each arm')
+        settings.harness_context_mode = context_mode
+        extra.update(shared_context=True, bind_user_request=True)
     adapter = adapter_type(create_environment('itsm', task.initial_state), settings,
         yaml.safe_load((UPSTREAM/'src/agents/itsm.yaml').read_text()),
         (UPSTREAM/'src/tasks/policies/itsm_policy.md').read_text(), folder, seed=20261114, **extra)
@@ -94,6 +100,7 @@ async def run(args):
             'passed': error is None and gate_blocked is None and all(checks.values()),
             'checks': checks, 'error': error, 'gate_blocked': gate_blocked,
             'tokens': adapter.prompt_tokens+adapter.completion_tokens, 'model_calls': adapter.model_calls,
+            'prompt_tokens': adapter.prompt_tokens, 'completion_tokens': adapter.completion_tokens,
             'usage_missing_calls': adapter.usage_missing_calls, 'actor_turn_times': adapter.turn_times,
             'completion_review':getattr(adapter.engine,'review_evaluations',[]),
             'completion_review_status':getattr(adapter.engine,'last_review_status',None),
@@ -112,6 +119,7 @@ if __name__ == '__main__':
     parser.add_argument('--arm', choices=['native_deepagents', 'native_context', 'native_rubric', 'native_forked', 'v17_custom'], required=True)
     parser.add_argument('--confirmation-guard',action='store_true')
     parser.add_argument('--suite',choices=('dev8','expanded16'),default='dev8')
+    parser.add_argument('--context-mode', choices=('full', 'compact', 'role_scoped'))
     args = parser.parse_args()
     if args.suite=='expanded16':
         CASES=[*CASES,*EXTRA_CASES]

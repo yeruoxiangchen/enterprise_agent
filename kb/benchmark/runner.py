@@ -24,6 +24,7 @@ ARMS = ["retrieval-bm25", "retrieval-rerank", "fixed-bm25", "fixed-hybrid", "fix
         "agent-guarded-no-followup-bm25", "agent-guarded-no-followup-rerank", "oracle"]
 ARMS += ['agent-guarded41-bm25','agent-guarded41-rerank','agent-guarded41-no-followup-bm25']
 ARMS += ['fixed42-bm25','fixed42-rerank','agent-guarded42-bm25','agent-guarded42-rerank']
+ARMS += ['retrieval-intent-rerank', 'fixed-intent-rerank']
 
 
 def resume_rows(path):
@@ -173,8 +174,8 @@ def run(dataset, cfg, target, arm, split="dev", limit=None, evaluation_profile="
                 [model_path / "config.json", model_path / "tokenizer_config.json", model_path / "model.safetensors.index.json"] if p.exists()}
     config = {"dataset": str(dataset.resolve()), "dataset_receipt": receipt["files"], "arm": arm, "split": split,
         "case_ids": [c["id"] for c in cases], "source_fingerprint": source_fingerprint(),
-        "llm_model": cfg.llm_model if not retrieval_only else None,
-        "llm_url": cfg.llm_url if not retrieval_only else None,
+        "llm_model": cfg.llm_model if not retrieval_only or arm=='retrieval-intent-rerank' else None,
+        "llm_url": cfg.llm_url if not retrieval_only or arm=='retrieval-intent-rerank' else None,
         "reranker_receipt": reranker_receipt, "reranker_candidates": cfg.reranker_candidates if cfg.reranker_path else None,
         "embedding_model": cfg.embedding_model, "embedding_url": cfg.embedding_url,
         "max_turns": cfg.max_turns, "max_tool_calls": cfg.max_tool_calls, "context_tokens": cfg.context_tokens,
@@ -187,6 +188,10 @@ def run(dataset, cfg, target, arm, split="dev", limit=None, evaluation_profile="
         "request_timeout_seconds":cfg.timeout,
         "retrieval_top_k": 5, "seed": 0, "limit": limit, "model_receipt": model_receipt,
         "latency_scope": "shared_server_observed_latency_not_dedicated_gpu_throughput"}
+    if 'intent' in arm:
+        config['intent_rag']={'embedding_url':cfg.intent_embedding_url,'embedding_model':cfg.intent_embedding_model,
+                              'max_queries':4,'fusion':'haystack_reciprocal_rank_fusion',
+                              'final_reranking':'BGE_then_LLM','strategy_model_calls':2}
     if (target / "config.json").exists():
         if json.loads((target / "config.json").read_text()) != config:
             raise ValueError("Run config/code/dataset changed; choose a new output directory")
@@ -224,9 +229,19 @@ def run(dataset, cfg, target, arm, split="dev", limit=None, evaluation_profile="
                    "variant": case["variant"], "question": case["question"], "history": case["history"], "arm": arm}
             try:
                 if retrieval_only:
-                    hits, warnings = Retriever(db, evaluation).search(user, query, bases, limit=10)
+                    if arm == 'retrieval-intent-rerank':
+                        from ..intent_rag import AdaptiveRetriever
+                        events = []
+                        retriever = AdaptiveRetriever(db, evaluation, event=lambda kind, data: events.append({'kind':kind, **data}))
+                    else:
+                        events = []
+                        retriever = Retriever(db, evaluation)
+                    hits, warnings = retriever.search(user, query, bases, limit=10)
                     row.update(status="retrieved", hits=map_hits(hits, mapping), warnings=warnings,
-                               metrics=retrieval_metrics(case, map_hits(hits, mapping)))
+                               metrics=retrieval_metrics(case, map_hits(hits, mapping)), trace=events,
+                               model_calls=sum(e['kind']=='model' for e in events),
+                               prompt_tokens=sum(e.get('usage',{}).get('prompt_tokens',0) for e in events),
+                               completion_tokens=sum(e.get('usage',{}).get('completion_tokens',0) for e in events))
                 else:
                     now, conv, run_id = time.time(), uid(), uid()
                     db.execute("INSERT INTO conversations VALUES(?,?,?,?)", (conv, user["id"], case["question"], now))
@@ -251,7 +266,10 @@ def run(dataset, cfg, target, arm, split="dev", limit=None, evaluation_profile="
                             oracle = [chunk_id for chunk_id, v in mapping.items() if any(
                                 e["document_id"] == v["document_id"] and v["start"] < e["end"] and v["end"] > e["start"]
                                 for e in case["evidence"]) and (v["visibility"] == "all" or user["role"] == "admin")]
-                        if arm.startswith('fixed42'):
+                        if arm == 'fixed-intent-rerank':
+                            from .fixed_intent_rag import FixedIntentRAG
+                            FixedIntentRAG(db,evaluation).execute_fixed(run_id,case['history'],oracle)
+                        elif arm.startswith('fixed42'):
                             from .fixed_v42 import FixedRAGV42
                             FixedRAGV42(db,evaluation).execute_fixed(run_id,case['history'],oracle)
                         else:FixedRAG(db, evaluation).execute_fixed(run_id, case["history"], oracle)

@@ -83,7 +83,7 @@ async def preflight(target, gpus, resume_from=None):
     import harness.tools.domains
     from crm_bench_services import WIRE_FORMAT_VERSION, GPU_MEMORY_FRACTION, GPU_HEADROOM_MIB, PREFILL_TOKENS
     if FULL_ITSM and (HARNESS_VERSION != 'v6' or EXECUTION_ADAPTER != 'v4' or REQUESTED_TASK_IDS
-            or RUN_TRIALS != 1 or set(ARMS) != {'official_graph','multi_v6'} or len(ARMS) != 2):
+            or RUN_TRIALS != 1 or set(ARMS) not in ({'official_graph','multi_v6'},{'multi_v6','multi_v6_intent'}) or len(ARMS) != 2):
         raise ValueError('Full ITSM needs all 66 tasks, official_graph/multi_v6, v6/v4 and one trial')
     errors = validate_lock()
     if errors:
@@ -195,6 +195,11 @@ async def preflight(target, gpus, resume_from=None):
                         simulator_verifier=None, user_temperature=0, user_output_complete=contextual,
                         simulator_version=CUSTOMER_SIMULATOR_VERSION if contextual else 'upstream-react-default')
     protocol['adapter_by_arm'] = {arm: adapter_version for arm in ARMS}
+    if 'multi_v6_intent' in ARMS:
+        protocol['intent_rag_candidate']={'arm':'multi_v6_intent','intent_profile':'itsm',
+            'initial_delegation':'confidence-gated fused intent; all specialists available after first response',
+            'llm_calls_counted_in_shared_budget':True,'retrieval_scope':'ITSM canonical tools; no Pro Git corpus injected'}
+        protocol['arm_execution_order']='rotate_by_task'
     if 'official_graph' in ARMS:
         if HARNESS_VERSION != 'v6' or EXECUTION_ADAPTER != 'v4':
             raise ValueError('Official comparison requires the v6/v4 matched budget')
@@ -283,6 +288,9 @@ def finish_deterministic_checks(task, trace, adapter):
 
 
 def create_trial_adapter(arm, environment, settings, protocol, seed, folder):
+    if arm == 'multi_v6_intent':
+        settings=replace(settings,intent_rag=True)
+        arm='multi_v6'
     if arm == 'official_graph':
         from kb.benchmark.crm_reference import OfficialGraphAdapter
         return OfficialGraphAdapter(environment=environment, settings=settings,
@@ -369,7 +377,7 @@ async def evaluate_trial(target, protocol, services, task, trial, arm, *, smoke=
                'judge_llm_seconds': judge_client.seconds,
                'finished_at': time.time(), 'trial_output': str(folder)}
         row['local_verdict'] = local_verdict(row['official_verdict'], trace.error)
-        if arm in ('single_v6', 'multi_v6', 'official_graph'):
+        if arm in ('single_v6', 'multi_v6', 'multi_v6_intent', 'official_graph'):
             row['execution_outcomes'] = adapter.execution_outcomes
             row['execution_version'] = protocol.get('adapter_by_arm', {}).get(arm, protocol['adapter'])
             row['paired_opening'] = getattr(user, 'opening_metadata', None)
@@ -662,7 +670,7 @@ def main():
     parser.add_argument('--trials', type=int, choices=(1, 2, 3), default=3)
     parser.add_argument('--execution-adapter', choices=('v2', 'v3', 'v4'), default='v3')
     parser.add_argument('--supervisor-strategy', choices=('baseline', 'recovery', 'experience'), default='baseline')
-    parser.add_argument('--arms', nargs='+', choices=('single', 'multi_v5', 'single_v6', 'multi_v6', 'official_graph'),
+    parser.add_argument('--arms', nargs='+', choices=('single', 'multi_v5', 'single_v6', 'multi_v6', 'multi_v6_intent', 'official_graph'),
                         help='Explicit arms for a small run; defaults to the paired protocol')
     parser.add_argument('--task-ids', help='Comma-separated public task IDs for a small diagnostic run')
     parser.add_argument('--full-itsm', action='store_true',
@@ -696,12 +704,12 @@ def main():
         if args.tag == 'itsm66_v10':
             parser.error('v6 needs a new explicit --tag; the frozen v10 output is reserved')
     if args.arms:
-        available_arms = set(ARMS) | ({'official_graph'} if HARNESS_VERSION == 'v6' and EXECUTION_ADAPTER == 'v4' else set())
+        available_arms = set(ARMS) | ({'official_graph','multi_v6_intent'} if HARNESS_VERSION == 'v6' and EXECUTION_ADAPTER == 'v4' else set())
         if len(set(args.arms)) != len(args.arms) or not set(args.arms) <= available_arms:
             parser.error('--arms must be distinct arms matching the selected harness version')
         ARMS = tuple(args.arms)
     if FULL_ITSM and (HARNESS_VERSION != 'v6' or EXECUTION_ADAPTER != 'v4' or REQUESTED_TASK_IDS
-            or RUN_TRIALS != 1 or set(ARMS) != {'official_graph','multi_v6'} or len(ARMS) != 2
+            or RUN_TRIALS != 1 or set(ARMS) not in ({'official_graph','multi_v6'},{'multi_v6','multi_v6_intent'}) or len(ARMS) != 2
             or MAX_RUN_HOURS is None or args.resume_from or args.live_acceptance or args.action == 'probe'):
         parser.error('--full-itsm requires v6/v4, official_graph and multi_v6, no task filter, one trial and --max-hours')
     if Path(args.tag).name != args.tag or args.tag in ('.', '..'):
