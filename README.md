@@ -1,6 +1,5 @@
-<h1 align="center">知页 · Knowledge Desk</h1>
+<h1 align="center">企业知识问答与工单协作 Agent</h1>
 
-<p align="center"><strong>本地部署的企业知识问答与工单协作 Agent</strong></p>
 <p align="center">导入团队文档，上传故障截图或日志，在同一工作台查看带出处的回答、核对原文和办理工单。</p>
 
 <p align="center">
@@ -17,9 +16,9 @@
   <a href="#功能">功能</a> · <a href="#快速开始">快速开始</a> · <a href="#使用示例">使用示例</a> · <a href="docs/demos/README.md">操作演示</a>
 </p>
 
-[![知页工作台实拍，从 VPN 故障截图得到排查建议并打开知识库引用](docs/demos/teaser.png)](docs/demos/01-native-service-workflow.mp4)
+[![VPN 故障示例，上传报错截图后获得带文档出处的排查建议](docs/demos/teaser.png)](docs/demos/README.md)
 
-<p align="center"><a href="docs/demos/01-native-service-workflow.mp4"><strong>观看完整操作录屏</strong></a> · 1 分 56 秒</p>
+<p align="center"><a href="docs/demos/vpn-workflow.mp4"><strong>观看 VPN 排障与工单操作</strong></a></p>
 
 ## 功能
 
@@ -27,10 +26,6 @@
 - **截图与日志取证**。在对话里上传故障材料，系统用 OCR 和日志解析提取错误码、环境与现象，保留对应来源。
 - **多 Agent 工单协作**。主管分派资料核验和服务办理，Agent 准备带故障事实的草稿，员工核对后提交。管理员可接单并登记处理结果，员工可以继续追问进度。
 - **可配置的检索与执行**。支持意图融合、多查询召回、RRF 和重排。具名工单的状态查询可直接读取授权记录，`compact` 可压缩历史工具结果并按引用回读。
-
-| 查看引用原文 | 核对工单草稿 |
-| :---: | :---: |
-| [![原文预览窗口](docs/demos/source-preview.png)](docs/demos/source-preview.png) | [![待确认的 VPN 故障工单](docs/demos/ticket-preview.png)](docs/demos/ticket-preview.png) |
 
 ## 快速开始
 
@@ -69,11 +64,11 @@ bash scripts/run.sh serve
 
 ## 使用示例
 
-1. 在 **文档资料** 上传团队手册并等待入库。在 **知识问答** 添加一张报错截图，提问「请根据截图和知识库给我 VPN 登录失败的排查建议」。
-2. 点击 **来源与过程**，打开引用原文。然后在同一会话追问「把这个故障整理成工单草稿，保留系统、错误码和故障描述」。
-3. 进入 **服务工单** 检查并确认提交。管理员接单并登记结果后，员工可以回到对话中查询工单状态。
+1. **上传截图，让助手给出排查建议。** 在「文档资料」导入团队手册，再在「知识问答」上传报错截图，提问「请结合截图和知识库，告诉我怎么排查 VPN 登录失败」。
+2. **核对回答的依据。** 点击回答下方的「来源与过程」，再点右侧的《VPN认证故障.md》。打开手册后，可以核对其中是否写了先检查账户有效期和访问权限。
+3. **确认后提交工单。** 在同一对话说「把这个故障整理成工单草稿」。从左侧进入「服务工单」，核对 Windows 11、HTTP 401 和认证失败等信息，点击「确认提交」交给 IT 管理员。
 
-[逐步演示与更多界面截图](docs/demos/README.md)
+[看图了解如何核对文档和提交工单](docs/demos/README.md)
 
 ## 文档
 

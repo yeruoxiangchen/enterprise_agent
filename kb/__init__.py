@@ -1,1 +1,1 @@
-"""Knowledge Desk: application code, not a fork of a complete RAG product."""
+"""Enterprise knowledge Q&A and service ticket coordination."""

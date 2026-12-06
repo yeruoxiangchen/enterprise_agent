@@ -113,7 +113,7 @@ function fillMessage(block, run) {
   const body = block.querySelector('.answer-body'), actions = block.querySelector('.answer-actions');
   renderIncidentReadings(block.querySelector('.incident-readout'), run.diagnosis);
   const label = run.status === 'clarify' && !run.diagnosis?.clarification ? '已回复' : statuses[run.status] || run.status;
-  block.querySelector('.message-label').innerHTML = `✦ 知页 <span class="muted">· ${escape(label)}</span>`;
+  block.querySelector('.message-label').innerHTML = `✦ 助手 <span class="muted">· ${escape(label)}</span>`;
   body.classList.toggle('working', ['queued','running'].includes(run.status));
   body.textContent = run.answer || run.error || (run.status === 'cancelled' ? '已停止本次任务。' : run.status === 'queued' ? '消息已发送，正在等待处理…' : '正在处理这条消息…');
   actions.innerHTML = `<button data-inspect="${escape(run.id)}">来源与过程 ↗</button>` + (run.answer ? `<button data-feedback="${escape(run.id)}">评价回答</button>` : '');

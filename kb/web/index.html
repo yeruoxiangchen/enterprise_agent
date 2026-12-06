@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>知页 · 团队知识工作台</title>
+  <title>企业知识工作台</title>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/incidents.css">
   <script src="/static/incidents.js" defer></script>
@@ -10,7 +10,7 @@
 </head>
 <body>
   <section id="login-view" class="login-view">
-    <div class="login-story"><div class="brand"><span class="brand-mark">知</span> 知页 <small>KNOWLEDGE DESK</small></div>
+    <div class="login-story"><div class="brand"><span class="brand-mark" aria-hidden="true">◈</span> 企业知识工作台</div>
       <p class="eyebrow">你的团队知识，有迹可循</p><h1>让每一份资料，<br>成为下一次解答。</h1>
       <p>集中管理团队文档，在资料中寻找答案。<br>从问题到原文，保留每一步依据。</p>
       <div class="story-card"><span>01 / KNOWLEDGE</span><h3>上传 · 检索 · 追溯</h3><p>让知识走出文件夹，进入工作流程。</p></div>
@@ -23,11 +23,11 @@
     </form>
   </section>
   <div id="workspace" class="workspace hidden">
-    <aside class="sidebar"><div class="brand"><span class="brand-mark">知</span> 知页</div><div class="workspace-name">团队知识空间 <span class="dot"></span></div>
+    <aside class="sidebar"><div class="brand"><span class="brand-mark" aria-hidden="true">◈</span> 知识工作台</div><div class="workspace-name">团队知识空间 <span class="dot"></span></div>
       <button id="new-chat" class="new-chat">＋ 新建问答</button>
       <nav><button data-tab="chat" class="nav-button active">◈ 知识问答</button><button data-tab="documents" class="nav-button">▤ 文档资料</button><button data-tab="tickets" id="ticket-nav" class="nav-button hidden">▣ 服务工单</button><button data-tab="feedback" class="nav-button admin-only">◇ 用户反馈</button></nav>
       <div class="sidebar-label">最近会话</div><div id="history" class="history"></div>
-      <div class="sidebar-bottom"><button id="add-user" class="text-button admin-only">＋ 添加团队成员</button><div class="account"><span id="avatar" class="avatar">知</span><div><b id="username"></b><small id="role-name"></small></div><button id="logout" title="退出登录">↪</button></div></div>
+      <div class="sidebar-bottom"><button id="add-user" class="text-button admin-only">＋ 添加团队成员</button><div class="account"><span id="avatar" class="avatar">员</span><div><b id="username"></b><small id="role-name"></small></div><button id="logout" title="退出登录">↪</button></div></div>
     </aside>
     <div class="main-shell"><header class="topbar"><div><span class="breadcrumb">知识空间</span><span class="slash"> / </span><span id="page-name">知识问答</span></div><div class="topbar-right"><span id="mode-badge" class="badge"></span><span class="private-tag">● 本地工作台</span></div></header>
       <main id="chat-view" class="view chat-layout"><section class="chat-center">

@@ -1,29 +1,23 @@
-# 企业多 Agent 网页操作演示
+# 从 VPN 报错到提交工单
 
-[播放或下载完整操作录屏](01-native-service-workflow.mp4)
+员工上传一张 VPN 登录失败的截图。助手根据截图和知识库给出排查建议。若需要 IT 介入，员工可以在同一会话里请助手整理工单。
 
-该录屏来自 2026-11-15 `business_native_v1` 的实际本地部署，使用真实 Qwen3-8B、
-OCR、知识检索、HTTP 和数据库。演示使用合成 VPN 故障材料及本地测试账号、资料和工单。
+[观看操作录屏](vpn-workflow.mp4)
 
-1. 上传故障截图，核对系统、软件、错误码和故障现象。
-2. 专业 Agent 检索知识库，返回带引用的排查建议。
-3. 多轮追问创建草稿，成员显式确认，管理员接单并解决。
-4. 成员在同一会话查询真实状态；另一个草稿由成员取消。
+## 核对回答引用的手册
 
-![带引用的故障排查](02_cited_diagnosis.png)
+点回答下方的 **来源与过程**，再点右侧的 **VPN认证故障.md**。弹窗展示被引用的手册原文，这里可以看到 HTTP 401 的第一步排查要求是核对账户有效期和访问权限。
 
-| 环节 | 截图 |
-| --- | --- |
-| 故障截图与 OCR | [查看](01_screenshot.png) |
-| 知识库引用原文 | [查看](source-preview.png) |
-| 专业 Agent 与草稿 | [查看](03_native_draft.png) |
-| 员工确认工单草稿 | [查看](ticket-preview.png) |
-| 管理员处理 | [查看](04_admin_resolution.png) |
-| 成员跟进状态 | [查看](05_member_followup.png) |
+[![知识问答页中，橙框分别标出回答下方的「来源与过程」和右侧的 VPN 手册](source-entry.png)](source-entry.png)
 
-录屏仅转为 MP4，保留连续操作与原始等待时间，时长约 1 分 56 秒。
-[浏览器业务检查](../releases/20261116/browser-checks.json)覆盖显式确认、重复确认幂等、
-跨账号隔离、管理员处理、状态查询和取消。
+[打开后的手册原文](source-preview.png)
 
-[最新源码及固定版本](../versions.md)。11 月 16 日新增的模型网关接入另有
-[真实 HTTP 与用量核对记录](../model-gateway.md)。
+## 把待确认草稿提交给 IT
+
+在同一个问答里说「把这个故障整理成工单草稿」。打开左侧的 **服务工单**，找到状态为 **待确认** 的「VPN登录故障」，检查操作系统、错误码和故障描述，点击 **确认提交**。状态变成 **已提交** 后，IT 管理员可以接单并记录处理结果，员工可以回到对话查询进度。
+
+[![服务工单页显示待确认的 VPN 登录故障、截图提取出的信息和确认提交按钮](ticket-preview.png)](ticket-preview.png)
+
+界面和录屏使用合成 VPN 故障材料，复用了一次实际执行的问答与工单记录。录屏展示在工作台打开文档原文并确认提交草稿的过程。
+
+[历史端到端录屏](https://github.com/yeruoxiangchen/enterprise_agent/blob/6c05b5b99d30b5001e35fb464ae260baa6231e83/docs/demos/01-native-service-workflow.mp4) · [浏览器业务检查](../releases/20261116/browser-checks.json) · [运行与配置](../../README.md#快速开始)

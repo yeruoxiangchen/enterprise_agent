@@ -104,7 +104,7 @@ def create_app(settings=None, start_workers=True):
                 workers.stop()
             lock.close()
 
-    app = FastAPI(title="Knowledge Desk", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Enterprise Knowledge Agent", version="0.1.0", lifespan=lifespan)
 
     @app.middleware("http")
     async def boundary(request, call_next):
