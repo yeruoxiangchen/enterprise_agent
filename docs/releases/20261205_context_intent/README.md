@@ -25,7 +25,7 @@ export HF_HUB_CACHE="$HF_HOME/hub" TORCH_EXTENSIONS_DIR="$KB_DATA_DIR/cache/torc
 export MPLCONFIGDIR="$KB_DATA_DIR/cache/matplotlib"
 python3.12 -m venv "$KB_DATA_DIR/venv-web"
 source "$KB_DATA_DIR/venv-web/bin/activate"
-python -m pip install -r requirements.harness.lock 'haystack-ai==3.4.1'
+python -m pip install '.[incident]' -r requirements.harness.lock 'haystack-ai==3.4.1'
 export KB_MODE=agent KB_AGENT_POLICY=business_native_v1
 export KB_LLM_BASE_URL=http://127.0.0.1:8000/v1 KB_LLM_MODEL=qwen3-8b
 export KB_INTENT_EMBED_BASE_URL=http://127.0.0.1:18881/v1

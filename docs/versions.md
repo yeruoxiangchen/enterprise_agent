@@ -11,3 +11,5 @@
 
 固定标签与发布时的 main 指向同一份已检查源码。后续 main 的更新不移动固定标签。
 评测日期、任务范围和对应执行核心记录在发布材料中；历史结果沿用各自的冻结协议。
+
+[完整开发日志与早期实验记录](https://github.com/yeruoxiangchen/enterprise_agent/blob/1560b8160d81fed41a718df4b459be5c959fe89b/README.md)保存了此前首页的逐日记录。各项策略的配对结果见对应发布记录和专题文档。

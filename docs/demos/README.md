@@ -15,7 +15,9 @@ OCR、知识检索、HTTP 和数据库。演示使用合成 VPN 故障材料及�
 | 环节 | 截图 |
 | --- | --- |
 | 故障截图与 OCR | [查看](01_screenshot.png) |
+| 知识库引用原文 | [查看](source-preview.png) |
 | 专业 Agent 与草稿 | [查看](03_native_draft.png) |
+| 员工确认工单草稿 | [查看](ticket-preview.png) |
 | 管理员处理 | [查看](04_admin_resolution.png) |
 | 成员跟进状态 | [查看](05_member_followup.png) |
 
